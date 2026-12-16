@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Driftwood — Closing the Loop</title>
+<style>
+  :root{
+    --bg:#f6f7fb;
+    --surface:#ffffff;
+    --surface-2:#eef0f7;
+    --border:#e1e4ee;
+    --text:#1c2130;
+    --text-dim:#5a6072;
+    --accent:#4f5bd5;
+    --accent-dim:#eceeff;
+    --accent-ink:#30379c;
+    --good:#1a7f5a;
+    --good-bg:#e6f6ef;
+    --radius:14px;
+    --shadow:0 1px 2px rgba(20,22,40,.04), 0 8px 24px rgba(20,22,40,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#14151c;
+      --surface:#1b1d27;
+      --surface-2:#22242f;
+      --border:#2d2f3d;
+      --text:#eef0f7;
+      --text-dim:#a2a6ba;
+      --accent:#8d96f7;
+      --accent-dim:#262a4a;
+      --accent-ink:#c3c9ff;
+      --good:#6fd6ab;
+      --good-bg:#153327;
+      --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.5;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:48px 20px 80px;}
+  header.hero{margin-bottom:40px;}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--accent-ink);background:var(--accent-dim);
+    padding:5px 10px;border-radius:999px;margin-bottom:16px;
+  }
+  h1{font-size:clamp(28px,4vw,38px);margin:0 0 12px;letter-spacing:-0.02em;}
+  .lede{color:var(--text-dim);font-size:16px;max-width:66ch;margin:0 0 6px;}
+  .fictional-note{
+    font-size:13px;color:var(--text-dim);
+    border-left:3px solid var(--border);padding-left:10px;margin-top:18px;
+  }
+
+  h2{font-size:14px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-dim);margin:0 0 18px;font-weight:700;}
+
+  /* Pipeline diagram */
+  .pipeline{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:0;
+    margin-bottom:48px;
+  }
+  .pipe-node{
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:var(--radius);padding:16px 14px;text-align:center;
+    box-shadow:var(--shadow);position:relative;z-index:1;
+    cursor:pointer;transition:transform .15s ease, border-color .15s ease;
+  }
+  .pipe-node:hover{transform:translateY(-2px);}
+  .pipe-node.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim), var(--shadow);}
+  .pipe-node .num{
+    width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;
+    margin:0 auto 10px;
+  }
+  .pipe-node .label{font-size:13px;font-weight:600;}
+  .pipe-node .sub{font-size:11px;color:var(--text-dim);margin-top:2px;}
+  .pipe-row{display:flex;align-items:center;}
+  .pipe-row .pipe-node{flex:1;}
+  .arrow{color:var(--text-dim);font-size:18px;padding:0 6px;flex:0 0 auto;}
+  @media (max-width:640px){
+    .pipe-row{flex-direction:column;}
+    .arrow{transform:rotate(90deg);padding:6px 0;}
+  }
+
+  /* Case switcher */
+  .case-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;}
+  .case-tab{
+    border:1px solid var(--border);background:var(--surface);color:var(--text);
+    padding:9px 14px;border-radius:999px;font-size:13px;font-weight:600;
+    cursor:pointer;transition:all .15s ease;
+  }
+  .case-tab:hover{border-color:var(--accent);}
+  .case-tab.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+
+  .stage-card{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:28px;box-shadow:var(--shadow);min-height:260px;
+  }
+  .stage-head{display:flex;align-items:center;gap:10px;margin-bottom:18px;}
+  .stage-head .num{
+    width:28px;height:28px;border-radius:50%;background:var(--accent-dim);color:var(--accent-ink);
+    display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:0 0 auto;
+  }
+  .stage-head h3{margin:0;font-size:17px;}
+  .stage-body{font-size:14.5px;}
+  .mono{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:13px;background:var(--surface-2);border:1px solid var(--border);
+    border-radius:8px;padding:12px 14px;white-space:pre-wrap;color:var(--text);
+  }
+  .tag{
+    display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;
+    background:var(--good-bg);color:var(--good);padding:3px 9px;border-radius:999px;margin-right:8px;
+  }
+  table.evidence{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px;}
+  table.evidence th, table.evidence td{
+    text-align:left;padding:9px 10px;border-bottom:1px solid var(--border);
+  }
+  table.evidence th{color:var(--text-dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em;}
+  .email-card{
+    background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:18px 20px;
+  }
+  .email-card .field{font-size:12.5px;color:var(--text-dim);margin-bottom:2px;}
+  .email-card .subject{font-weight:700;font-size:15px;margin:2px 0 14px;}
+  .email-card .body{white-space:pre-wrap;font-size:14px;}
+
+  .stepper-nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px;}
+  .stepper-dots{display:flex;gap:6px;}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--border);}
+  .dot.on{background:var(--accent);}
+  button.nav-btn{
+    border:1px solid var(--border);background:var(--surface);color:var(--text);
+    padding:9px 16px;border-radius:9px;font-size:13.5px;font-weight:600;cursor:pointer;
+  }
+  button.nav-btn:disabled{opacity:.4;cursor:not-allowed;}
+  button.nav-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+
+  details.howto{
+    margin-top:56px;border:1px solid var(--border);border-radius:var(--radius);
+    background:var(--surface);padding:4px 20px;
+  }
+  details.howto summary{cursor:pointer;padding:16px 0;font-weight:600;font-size:14px;}
+  details.howto .content{padding-bottom:20px;font-size:14px;color:var(--text-dim);}
+  details.howto code{background:var(--surface-2);padding:2px 6px;border-radius:5px;font-size:12.5px;}
+
+  footer{margin-top:60px;color:var(--text-dim);font-size:12.5px;border-top:1px solid var(--border);padding-top:20px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <span class="eyebrow">Concept demo · fictional data</span>
+    <h1>Closing the loop</h1>
+    <p class="lede">A workflow concept I designed for turning shipped product work back into a personal thank-you to the customer who asked for it — instead of letting feedback disappear into a backlog.</p>
+    <p class="lede">Below is a self-contained walkthrough of the mechanism: a release gets matched to the customer who requested it, the match gets logged as evidence, and a draft email gets written for the account team to send.</p>
+    <p class="fictional-note">Everything on this page — the company name, the customers, the requests, the releases, the emails — is fictional. This is a portfolio illustration of a workflow pattern, not a real product or dataset.</p>
+  </header>
+
+  <section>
+    <h2>The pipeline</h2>
+    <div class="pipe-row">
+      <div class="pipe-node" data-stage="0">
+        <div class="num">1</div>
+        <div class="label">Release log</div>
+        <div class="sub">scan what shipped</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="pipe-node" data-stage="1">
+        <div class="num">2</div>
+        <div class="label">Feedback match</div>
+        <div class="sub">who asked for it</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="pipe-node" data-stage="2">
+        <div class="num">3</div>
+        <div class="label">Evidence log</div>
+        <div class="sub">record the match</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="pipe-node" data-stage="3">
+        <div class="num">4</div>
+        <div class="label">Client email</div>
+        <div class="sub">draft the update</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Try a case</h2>
+    <div class="case-tabs" id="caseTabs"></div>
+
+    <div class="stage-card" id="stageCard"></div>
+
+    <div class="stepper-nav">
+      <button class="nav-btn" id="prevBtn">← Back</button>
+      <div class="stepper-dots" id="dots"></div>
+      <button class="nav-btn primary" id="nextBtn">Next →</button>
+    </div>
+  </section>
+
+  <details class="howto">
+    <summary>How this is built (reusable template)</summary>
+    <div class="content">
+      <p>This page is a single static HTML file with no backend. Every fictional scenario lives in one <code>CASES</code> array in the script at the bottom of the file — each case defines the 4 stage payloads (release note, matched request, evidence row, drafted email).</p>
+      <p>To add a new scenario: duplicate one object in <code>CASES</code>, edit its text, and it automatically appears as a new tab. No other markup needs to change.</p>
+    </div>
+  </details>
+
+  <footer>
+    Portfolio project · fictional company, customers and data for illustration purposes only.
+  </footer>
+
+</div>
+
+<script>
+const CASES = [
+  {
+    id: "nova",
+    client: "Nova Logistics",
+    team: "Operations team",
+    request: "Bulk CSV export for completed tasks",
+    stage0: {
+      version: "v4.12",
+      note: "Added: bulk CSV export for completed task lists, including custom field columns.\nReleased 2026-10-03 · Release #1042"
+    },
+    stage1: {
+      logged: "2026-08-14",
+      quote: "“We close out ~400 tasks a month and need to export the finished ones for our quarterly audit. Right now we're copying rows by hand.”",
+      matchedTo: "Release #1042 — bulk CSV export"
+    },
+    stage2: {
+      rows: [
+        ["Nova Logistics", "Bulk CSV export for completed tasks", "#1042", "2026-10-03", "Shipped & live"]
+      ]
+    },
+    stage3: {
+      to: "ops-lead@novalogistics.example",
+      subject: "The export you asked for is live",
+      body: "Hi there,\n\nBack in August you told us the quarterly audit meant manually copying completed tasks into a spreadsheet — not fun.\n\nGood news: bulk CSV export for completed tasks shipped this month. You can pull a full export, including your custom fields, straight from the Tasks view.\n\nThanks for flagging it — this one came directly from your feedback.\n\n— The Driftwood team"
+    }
+  },
+  {
+    id: "brightline",
+    client: "Brightline Media",
+    team: "Project delivery team",
+    request: "Custom approval workflows",
+    stage0: {
+      version: "v4.14",
+      note: "Added: configurable multi-step approval workflows per project.\nReleased 2026-11-07 · Release #1061"
+    },
+    stage1: {
+      logged: "2026-09-02",
+      quote: "“Every client deliverable needs sign-off from two different leads before it goes out. Today there's no way to enforce that order in the tool.”",
+      matchedTo: "Release #1061 — configurable approval workflows"
+    },
+    stage2: {
+      rows: [
+        ["Brightline Media", "Custom approval workflows", "#1061", "2026-11-07", "Shipped & live"]
+      ]
+    },
+    stage3: {
+      to: "delivery@brightlinemedia.example",
+      subject: "Your two-step sign-off is now built in",
+      body: "Hi there,\n\nYou mentioned that every deliverable needs sign-off from two leads, in order, and that nothing in the product enforced that.\n\nWe've shipped configurable approval workflows — you can now define exactly who signs off, in what order, before a deliverable is marked done.\n\nThis one's live now in your workspace settings. Thanks for pushing us on it.\n\n— The Driftwood team"
+    }
+  },
+  {
+    id: "fernridge",
+    client: "Fernridge Capital",
+    team: "Portfolio operations",
+    request: "Slack notifications for task status changes",
+    stage0: {
+      version: "v4.15",
+      note: "Added: Slack notifications on task status change, configurable per channel.\nReleased 2026-11-21 · Release #1070"
+    },
+    stage1: {
+      logged: "2026-10-11",
+      quote: "“Our team lives in Slack. We'd love a ping when a task moves to ‘Blocked’ or ‘Done’ instead of having to check the app.”",
+      matchedTo: "Release #1070 — Slack status notifications"
+    },
+    stage2: {
+      rows: [
+        ["Fernridge Capital", "Slack notifications for task status changes", "#1070", "2026-11-21", "Shipped & live"]
+      ]
+    },
+    stage3: {
+      to: "ops@fernridgecapital.example",
+      subject: "Task updates now reach you in Slack",
+      body: "Hi there,\n\nYou told us your team lives in Slack and didn't want to keep checking the app for status changes.\n\nSlack notifications for task status changes are live — you can wire up a channel in Settings > Integrations and choose which status changes trigger a ping.\n\nThanks for the nudge on this one.\n\n— The Driftwood team"
+    }
+  }
+];
+
+let activeCase = 0;
+let activeStage = 0;
+
+function renderTabs(){
+  const tabs = document.getElementById('caseTabs');
+  tabs.innerHTML = '';
+  CASES.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'case-tab' + (i === activeCase ? ' active' : '');
+    btn.textContent = c.client;
+    btn.onclick = () => { activeCase = i; activeStage = 0; renderAll(); };
+    tabs.appendChild(btn);
+  });
+}
+
+function renderPipeline(){
+  document.querySelectorAll('.pipe-node').forEach(node => {
+    const s = parseInt(node.dataset.stage, 10);
+    node.classList.toggle('active', s === activeStage);
+    node.onclick = () => { activeStage = s; renderAll(); };
+  });
+}
+
+function renderDots(){
+  const dots = document.getElementById('dots');
+  dots.innerHTML = '';
+  for (let i = 0; i < 4; i++){
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === activeStage ? ' on' : '');
+    dots.appendChild(d);
+  }
+}
+
+function renderStage(){
+  const c = CASES[activeCase];
+  const card = document.getElementById('stageCard');
+  let html = '';
+
+  if (activeStage === 0){
+    const s = c.stage0;
+    html = `
+      <div class="stage-head"><div class="num">1</div><h3>Release log</h3></div>
+      <div class="stage-body">
+        <p style="color:var(--text-dim);margin-top:0;">The pipeline scans what shipped this cycle.</p>
+        <div class="mono">${s.version} — ${s.note}</div>
+      </div>`;
+  } else if (activeStage === 1){
+    const s = c.stage1;
+    html = `
+      <div class="stage-head"><div class="num">2</div><h3>Feedback match</h3></div>
+      <div class="stage-body">
+        <p style="color:var(--text-dim);margin-top:0;">The release is checked against logged customer requests.</p>
+        <p><strong>${c.client}</strong> · ${c.team} · logged ${s.logged}</p>
+        <div class="mono">${s.quote}</div>
+        <p style="margin-bottom:0;"><span class="tag">Match found</span>${s.matchedTo}</p>
+      </div>`;
+  } else if (activeStage === 2){
+    const rows = c.stage2.rows.map(r => `<tr>${r.map(v => `<td>${v}</td>`).join('')}</tr>`).join('');
+    html = `
+      <div class="stage-head"><div class="num">3</div><h3>Evidence log</h3></div>
+      <div class="stage-body">
+        <p style="color:var(--text-dim);margin-top:0;">Every match is logged with proof, so nothing is claimed without a receipt.</p>
+        <table class="evidence">
+          <thead><tr><th>Client</th><th>Request</th><th>Release</th><th>Date</th><th>Status</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+  } else {
+    const s = c.stage3;
+    html = `
+      <div class="stage-head"><div class="num">4</div><h3>Drafted client email</h3></div>
+      <div class="stage-body">
+        <p style="color:var(--text-dim);margin-top:0;">A draft is prepared for the account team to review and send — a human stays in the loop before anything goes out.</p>
+        <div class="email-card">
+          <div class="field">To: ${s.to}</div>
+          <div class="field">Subject</div>
+          <div class="subject">${s.subject}</div>
+          <div class="body">${s.body}</div>
+        </div>
+      </div>`;
+  }
+  card.innerHTML = html;
+}
+
+function renderNav(){
+  document.getElementById('prevBtn').disabled = activeStage === 0;
+  document.getElementById('nextBtn').textContent = activeStage === 3 ? 'Restart ↺' : 'Next →';
+}
+
+function renderAll(){
+  renderTabs();
+  renderPipeline();
+  renderDots();
+  renderStage();
+  renderNav();
+}
+
+document.getElementById('prevBtn').onclick = () => {
+  if (activeStage > 0){ activeStage--; renderAll(); }
+};
+document.getElementById('nextBtn').onclick = () => {
+  if (activeStage < 3){ activeStage++; } else { activeStage = 0; }
+  renderAll();
+};
+
+renderAll();
+</script>
+
+</body>
+</html>
